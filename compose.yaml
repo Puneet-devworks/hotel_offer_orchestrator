@@ -33,6 +33,9 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    volumes:
+      - ./dynamicconfig:/etc/temporal/config/dynamicconfig:ro
+    restart: on-failure
     ports:
       - "7233:7233"
 
