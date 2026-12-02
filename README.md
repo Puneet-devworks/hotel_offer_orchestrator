@@ -2,13 +2,13 @@
 
 An Express API starts a Temporal workflow for each uncached hotel search. The worker calls two supplier HTTP endpoints concurrently through separate Temporal activities and returns offers plus partial failure metadata. Redis stores offers in a sorted set by price; every price limit uses `ZRANGEBYSCORE` on the server. A Lua script replaces the sorted set and metadata atomically, including empty results. Complete results live for `CACHE_TTL_SECONDS`; partial results use `PARTIAL_CACHE_TTL_SECONDS`.
 
-API: `GET /api/hotels?city=delhi`. Optional inclusive `minPrice` and `maxPrice` bounds are applied with Redis `ZRANGEBYSCORE`, including on a cold cache. No dates or guest count are required. Swagger UI: `/docs`.
+API: `GET /api/hotels?city=delhi`. Optional inclusive `minPrice` and `maxPrice` bounds are applied with Redis `ZRANGEBYSCORE`, including on a cold cache. No dates or guest count are required. Swagger UI: [`https://hotelofferorchestrator-production.up.railway.app/docs`](https://hotelofferorchestrator-production.up.railway.app/docs), or `/docs` on localhost. It uses a relative OpenAPI server URL so Try it out targets the host serving Swagger.
 
 The mock HTTP endpoints `GET /supplierA/hotels?city=delhi` and `GET /supplierB/hotels?city=delhi` return the assessment fixtures with hotelId, name, price, city, and commissionPct. Unknown cities return an empty array. The workflow deduplicates normalized hotel names and retains the cheapest complete offer. Delhi returns five hotels: Holtin (Supplier B, 5340, 20%), Radison (Supplier A, 5900, 13%), Taj (Supplier B, 8500, 18%), Hyatt (Supplier A, 7200, 12%), and Marriott (Supplier B, 7800, 15%).
 
 Responses are plain arrays containing only `name`, `price`, `supplier`, and `commissionPct`. Headers: `X-Cache: hit|miss`, `X-Partial-Result: true|false`, and `X-Failed-Suppliers` (comma-separated supplier names). Cache keys use `hotels:v2` to isolate the old format; bounds are excluded from cache identity. Failed suppliers preserve partial results and the shorter TTL.
 
-Import [the Postman collection](./postman/Hotel-Offer-Orchestrator.postman_collection.json), set `baseUrl`, and run the Delhi, price-range, unknown-city, and supplier-outage requests. `simulateSupplierDown=supplierB` is development/test-only and uses a separate cache entry. Run the filtered request first on a fresh v2 cache to exercise a cold-cache search.
+Import [the Postman collection](./postman/Hotel-Offer-Orchestrator.postman_collection.json), set `baseUrl`, and run the Delhi, price-range, unknown-city, supplier-outage, exact-boundary, and invalid-range requests. To exercise failure simulation locally, start `npm run dev` (or the development Compose stack) and execute the supplier-outage scenario with `simulateSupplierDown=supplierB`; production rejects this simulation. It uses a separate cache entry. Run the filtered request first on a fresh v2 cache to exercise a cold-cache search.
 
 ## Option A: Docker-free local development
 
@@ -84,3 +84,4 @@ Do not commit `.env` or credentials. API and worker validate configuration at st
 ## Scripts
 
 `npm run dev:api`, `npm run dev:worker`, and `npm run dev` start local watch processes. `npm run build`, `npm run start:api`, and `npm run start:worker` build or run production JavaScript. `npm run test`, `npm run lint`, `npm run typecheck`, and optional `npm run test:redis` validate the code.
+

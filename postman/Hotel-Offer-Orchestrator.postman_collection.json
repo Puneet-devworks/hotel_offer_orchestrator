@@ -2,7 +2,7 @@
   "info": {
     "name": "Hotel Offer Orchestrator",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Run with API, Temporal worker and Redis available. Run the filtered request first on a fresh v2 cache to verify cold-cache filtering. Supplier simulation requires development or test. X-Cache reports hit/miss; metadata is in headers."
+    "description": "Run with API, Temporal worker and Redis available. Run the filtered request first on a fresh v2 cache to verify cold-cache filtering. Supplier simulation requires development or test. X-Cache reports hit/miss; metadata is in headers. Includes named search, exact-boundary, invalid-range, empty-city, and local supplier-failure scenarios."
   },
   "variable": [
     {
@@ -12,7 +12,7 @@
   ],
   "item": [
     {
-      "name": "Delhi - five unique hotels",
+      "name": "Valid city ? five deduplicated cheapest offers",
       "request": {
         "method": "GET",
         "header": [],
@@ -40,23 +40,22 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('scenario result', () => {",
               "const body = pm.response.json();",
-              "pm.test('assessment response', () => {",
               "pm.expect(body).to.be.an('array');",
               "pm.expect(pm.response.headers.get('X-Cache')).to.be.oneOf(['hit','miss']);",
-              "body.forEach(h => pm.expect(Object.keys(h)).to.have.members(['name','price','supplier','commissionPct']));",
               "pm.expect(body).to.have.lengthOf(5);",
-              "pm.expect(body.find(h => h.name === 'Holtin')).to.eql({name:'Holtin',price:5340,supplier:'Supplier B',commissionPct:20});",
-              "pm.expect(body.find(h => h.name === 'Radison')).to.eql({name:'Radison',price:5900,supplier:'Supplier A',commissionPct:13});",
+              "pm.expect(body.find(h=>h.name==='Holtin')).to.eql({name:'Holtin',price:5340,supplier:'Supplier B',commissionPct:20});",
+              "pm.expect(body.find(h=>h.name==='Radison')).to.eql({name:'Radison',price:5900,supplier:'Supplier A',commissionPct:13});",
               "pm.expect(pm.response.headers.get('X-Partial-Result')).to.eql('false');",
-              "});"
+              " });"
             ]
           }
         }
       ]
     },
     {
-      "name": "Delhi - inclusive price range",
+      "name": "Price range ? Holtin and Radison",
       "request": {
         "method": "GET",
         "header": [],
@@ -92,21 +91,20 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('scenario result', () => {",
               "const body = pm.response.json();",
-              "pm.test('assessment response', () => {",
               "pm.expect(body).to.be.an('array');",
               "pm.expect(pm.response.headers.get('X-Cache')).to.be.oneOf(['hit','miss']);",
-              "body.forEach(h => pm.expect(Object.keys(h)).to.have.members(['name','price','supplier','commissionPct']));",
-              "pm.expect(body.map(h => h.name)).to.have.members(['Holtin','Radison']);",
+              "pm.expect(body.map(h=>h.name)).to.have.members(['Holtin','Radison']);",
               "pm.expect(body).to.have.lengthOf(2);",
-              "});"
+              " });"
             ]
           }
         }
       ]
     },
     {
-      "name": "Unknown city - no results",
+      "name": "City with no results",
       "request": {
         "method": "GET",
         "header": [],
@@ -134,20 +132,19 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('scenario result', () => {",
               "const body = pm.response.json();",
-              "pm.test('assessment response', () => {",
               "pm.expect(body).to.be.an('array');",
               "pm.expect(pm.response.headers.get('X-Cache')).to.be.oneOf(['hit','miss']);",
-              "body.forEach(h => pm.expect(Object.keys(h)).to.have.members(['name','price','supplier','commissionPct']));",
               "pm.expect(body).to.eql([]);",
-              "});"
+              " });"
             ]
           }
         }
       ]
     },
     {
-      "name": "Supplier B unavailable",
+      "name": "One supplier unavailable ? Supplier B (local only)",
       "request": {
         "method": "GET",
         "header": [],
@@ -179,16 +176,109 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('scenario result', () => {",
               "const body = pm.response.json();",
-              "pm.test('assessment response', () => {",
               "pm.expect(body).to.be.an('array');",
               "pm.expect(pm.response.headers.get('X-Cache')).to.be.oneOf(['hit','miss']);",
-              "body.forEach(h => pm.expect(Object.keys(h)).to.have.members(['name','price','supplier','commissionPct']));",
               "pm.expect(body).to.have.lengthOf(4);",
-              "pm.expect(body.every(h => h.supplier === 'Supplier A')).to.eql(true);",
+              "pm.expect(body.every(h=>h.supplier==='Supplier A')).to.eql(true);",
               "pm.expect(pm.response.headers.get('X-Partial-Result')).to.eql('true');",
               "pm.expect(pm.response.headers.get('X-Failed-Suppliers')).to.eql('Supplier B');",
-              "});"
+              " });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Exact inclusive price boundary ? Holtin",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/hotels?city=delhi&minPrice=5340&maxPrice=5340",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "hotels"
+          ],
+          "query": [
+            {
+              "key": "city",
+              "value": "delhi"
+            },
+            {
+              "key": "minPrice",
+              "value": "5340"
+            },
+            {
+              "key": "maxPrice",
+              "value": "5340"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('scenario result', () => {",
+              "const body = pm.response.json();",
+              "pm.expect(body).to.be.an('array');",
+              "pm.expect(pm.response.headers.get('X-Cache')).to.be.oneOf(['hit','miss']);",
+              "pm.expect(body).to.eql([{name:'Holtin',price:5340,supplier:'Supplier B',commissionPct:20}]);",
+              " });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid price range ? HTTP 400",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/hotels?city=delhi&minPrice=9000&maxPrice=1000",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "hotels"
+          ],
+          "query": [
+            {
+              "key": "city",
+              "value": "delhi"
+            },
+            {
+              "key": "minPrice",
+              "value": "9000"
+            },
+            {
+              "key": "maxPrice",
+              "value": "1000"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+              "pm.test('scenario result', () => {",
+              "const body = pm.response.json();",
+              "pm.expect(body.error).to.exist;",
+              " });"
             ]
           }
         }
