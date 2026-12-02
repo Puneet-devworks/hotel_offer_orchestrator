@@ -1,0 +1,14 @@
+{
+  "name": "Hotel Offer Orchestrator",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "postCreateCommand": "npm ci",
+  "forwardPorts": [8080, 8088, 8233],
+  "portsAttributes": {
+    "8080": { "label": "Express API", "visibility": "private" },
+    "8088": { "label": "Temporal UI (Compose)", "visibility": "private" },
+    "8233": { "label": "Temporal development UI", "visibility": "private" }
+  }
+}

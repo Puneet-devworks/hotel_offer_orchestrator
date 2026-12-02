@@ -1,0 +1,43 @@
+{
+  "name": "hotel-offer-orchestrator",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev:api": "tsx watch src/api.ts",
+    "dev:worker": "tsx watch src/worker.ts",
+    "dev": "concurrently -k -n api,worker \"npm:dev:api\" \"npm:dev:worker\"",
+    "build": "tsc -p tsconfig.json",
+    "start:api": "node dist/api.js",
+    "start:worker": "node dist/worker.js",
+    "test": "vitest run",
+    "test:redis": "tsx scripts/verify-redis.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@temporalio/client": "^1.12.6",
+    "@temporalio/worker": "^1.12.6",
+    "@temporalio/workflow": "^1.12.6",
+    "dotenv": "^16.6.1",
+    "express": "^4.21.2",
+    "ioredis": "^5.4.2",
+    "swagger-ui-express": "^5.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.25.1",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.15.3",
+    "@types/swagger-ui-express": "^4.1.8",
+    "concurrently": "^9.1.2",
+    "eslint": "^9.25.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.31.0",
+    "vitest": "^5.1.2"
+  }
+}

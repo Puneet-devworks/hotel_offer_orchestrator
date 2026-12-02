@@ -1,0 +1,198 @@
+{
+  "info": {
+    "name": "Hotel Offer Orchestrator",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run with API, Temporal worker and Redis available. Run the filtered request first on a fresh v2 cache to verify cold-cache filtering. Supplier simulation requires development or test. X-Cache reports hit/miss; metadata is in headers."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "Delhi - five unique hotels",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/hotels?city=delhi",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "hotels"
+          ],
+          "query": [
+            {
+              "key": "city",
+              "value": "delhi"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('assessment response', () => {",
+              "pm.expect(body).to.be.an('array');",
+              "pm.expect(pm.response.headers.get('X-Cache')).to.be.oneOf(['hit','miss']);",
+              "body.forEach(h => pm.expect(Object.keys(h)).to.have.members(['name','price','supplier','commissionPct']));",
+              "pm.expect(body).to.have.lengthOf(5);",
+              "pm.expect(body.find(h => h.name === 'Holtin')).to.eql({name:'Holtin',price:5340,supplier:'Supplier B',commissionPct:20});",
+              "pm.expect(body.find(h => h.name === 'Radison')).to.eql({name:'Radison',price:5900,supplier:'Supplier A',commissionPct:13});",
+              "pm.expect(pm.response.headers.get('X-Partial-Result')).to.eql('false');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delhi - inclusive price range",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/hotels?city=delhi&minPrice=5000&maxPrice=7000",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "hotels"
+          ],
+          "query": [
+            {
+              "key": "city",
+              "value": "delhi"
+            },
+            {
+              "key": "minPrice",
+              "value": "5000"
+            },
+            {
+              "key": "maxPrice",
+              "value": "7000"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('assessment response', () => {",
+              "pm.expect(body).to.be.an('array');",
+              "pm.expect(pm.response.headers.get('X-Cache')).to.be.oneOf(['hit','miss']);",
+              "body.forEach(h => pm.expect(Object.keys(h)).to.have.members(['name','price','supplier','commissionPct']));",
+              "pm.expect(body.map(h => h.name)).to.have.members(['Holtin','Radison']);",
+              "pm.expect(body).to.have.lengthOf(2);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unknown city - no results",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/hotels?city=unknown",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "hotels"
+          ],
+          "query": [
+            {
+              "key": "city",
+              "value": "unknown"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('assessment response', () => {",
+              "pm.expect(body).to.be.an('array');",
+              "pm.expect(pm.response.headers.get('X-Cache')).to.be.oneOf(['hit','miss']);",
+              "body.forEach(h => pm.expect(Object.keys(h)).to.have.members(['name','price','supplier','commissionPct']));",
+              "pm.expect(body).to.eql([]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Supplier B unavailable",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/hotels?city=delhi&simulateSupplierDown=supplierB",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "hotels"
+          ],
+          "query": [
+            {
+              "key": "city",
+              "value": "delhi"
+            },
+            {
+              "key": "simulateSupplierDown",
+              "value": "supplierB"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('assessment response', () => {",
+              "pm.expect(body).to.be.an('array');",
+              "pm.expect(pm.response.headers.get('X-Cache')).to.be.oneOf(['hit','miss']);",
+              "body.forEach(h => pm.expect(Object.keys(h)).to.have.members(['name','price','supplier','commissionPct']));",
+              "pm.expect(body).to.have.lengthOf(4);",
+              "pm.expect(body.every(h => h.supplier === 'Supplier A')).to.eql(true);",
+              "pm.expect(pm.response.headers.get('X-Partial-Result')).to.eql('true');",
+              "pm.expect(pm.response.headers.get('X-Failed-Suppliers')).to.eql('Supplier B');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
