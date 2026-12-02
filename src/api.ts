@@ -54,9 +54,6 @@ const openapi = {
           'Exact price boundary': { summary: 'Exact price boundary', value: 5340 },
           'Invalid price range': { summary: 'Invalid range: maximum', value: 1000 },
         } },
-        { name: 'simulateSupplierDown', in: 'query', required: false, description: 'Local development/test only. Set supplierA or supplierB to simulate its HTTP endpoint returning 503. Omit in production.', schema: { type: 'string', enum: ['supplierA', 'supplierB'] }, examples: {
-          'One supplier unavailable': { summary: 'One supplier unavailable (local only)', value: 'supplierB' },
-        } },
       ],
       responses: {
         '200': { description: 'Hotel array. X-Cache indicates hit/miss; partial-result headers describe supplier failures.', headers: {
